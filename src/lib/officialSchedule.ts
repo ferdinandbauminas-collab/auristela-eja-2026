@@ -29,7 +29,7 @@ const assignments: Record<string, Record<string, string[]>> = {
         'GOOGLE ANALYTICS': [allGrades[1]]
     },
     'HELANNE': { 'BIOLOGIA': allGrades },
-    'JORGE': { 'FÍSICA': allGrades },
+    'EDNARDO': { 'FÍSICA': allGrades },
     'ASSUNÇÃO': { 'GEOGRAFIA': allGrades },
     'MARCOS AURÉLIO': {
         'ELETIVA ORIENTADA': [allGrades[1], allGrades[3], allGrades[4]], 'REDES DE COMPUTADORES': [allGrades[3]],
