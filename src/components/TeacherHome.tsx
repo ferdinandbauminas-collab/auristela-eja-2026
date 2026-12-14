@@ -1,4 +1,4 @@
-import { BookOpenCheck, ChevronRight, ClipboardCheck, LogOut } from 'lucide-react';
+import { BookOpenCheck, CalendarCheck, ChevronRight, ClipboardCheck, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Teacher } from '../lib/supabase';
 
@@ -6,10 +6,11 @@ interface Props {
     teacher: Teacher;
     onAttendance: () => void;
     onActivities: () => void;
+    onCouncil?: () => void;
     onLogout: () => void;
 }
 
-const TeacherHome = ({ teacher, onAttendance, onActivities, onLogout }: Props) => (
+const TeacherHome = ({ teacher, onAttendance, onActivities, onCouncil, onLogout }: Props) => (
     <div style={{ minHeight: '86vh', display: 'flex', flexDirection: 'column', padding: '20px' }}>
         <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
             <div>
@@ -44,6 +45,14 @@ const TeacherHome = ({ teacher, onAttendance, onActivities, onLogout }: Props) =
                 </span>
                 <ChevronRight color="#94a3b8" />
             </motion.button>
+            {onCouncil && <motion.button whileTap={{ scale: 0.98 }} onClick={onCouncil} style={cardStyle}>
+                <span style={{ ...iconStyle, background: 'rgba(217,119,6,.1)', color: '#a16207' }}><CalendarCheck size={31} /></span>
+                <span style={{ flex: 1, textAlign: 'left' }}>
+                    <strong style={titleStyle}>Indicação para o Conselho de Classe</strong>
+                    <small style={descriptionStyle}>Marcar estudantes para análise do Conselho</small>
+                </span>
+                <ChevronRight color="#94a3b8" />
+            </motion.button>}
         </div>
     </div>
 );

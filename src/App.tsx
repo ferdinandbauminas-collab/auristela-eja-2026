@@ -1,3 +1,4 @@
+import CouncilLive from './CouncilLive';
 import { useState, useEffect } from 'react';
 import type { Teacher } from './lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,10 +17,14 @@ const App = () => {
   const [teacherView, setTeacherView] = useState<TeacherView>('menu');
   const [coordinationAccess, setCoordinationAccess] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [council, setCouncil] = useState(() => new URLSearchParams(window.location.search).get('conselho') === '1');
+  function closeCouncil(){const u=new URL(window.location.href);u.searchParams.delete('conselho');u.hash='';window.history.replaceState(null,'',u.pathname+u.search);setCouncil(false);}
 
   useEffect(() => {
     setTimeout(() => setLoading(false), 800);
   }, []);
+
+  if (council) return <CouncilLive onBack={closeCouncil} />;
 
   if (loading) {
     return (
@@ -72,6 +77,7 @@ const App = () => {
                 teacher={currentTeacher}
                 onAttendance={() => setTeacherView('attendance')}
                 onActivities={() => setTeacherView('activities')}
+                onCouncil={() => setCouncil(true)}
                 onLogout={() => setCurrentTeacher(null)}
               />
             )}
