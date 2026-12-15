@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, ChevronRight, UserRound } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronRight, UserRound } from 'lucide-react';
 import './council-test.css';
 type Choice='yes'|'no';
 type Roster={student_id:string;display_name:string;has_photo:boolean};
@@ -20,12 +20,38 @@ function readInvite(){
  const parsed=new URLSearchParams(window.location.hash.slice(1)), t=parsed.get('convite')||'';
  return /^[A-Za-z0-9_-]{43}$/.test(t)?t:'';
 }
+type ReportStudent={student_id?:string;name:string;count:number;has_photo?:boolean;unanimous?:boolean};
+type CouncilReport={submitted:number;students:ReportStudent[]};
+function ReportRow({student,classId,onExpired}:{student:ReportStudent;classId:string;onExpired:(e:unknown)=>void}){
+ const [expanded,setExpanded]=useState(false),[image,setImage]=useState(''),[failed,setFailed]=useState(false);
+ const request=useRef<AbortController|null>(null);
+ useEffect(()=>()=>request.current?.abort(),[]);
+ async function toggle(){
+  if(expanded){request.current?.abort();setExpanded(false);setImage('');return;}
+  if(!student.student_id)return;
+  const c=new AbortController();request.current=c;setFailed(false);setExpanded(true);
+  try{
+   const data=await rpc('photo',{classId,studentId:student.student_id},c.signal);
+   if(!c.signal.aborted){if(typeof data.jpeg==='string'&&/^[A-Za-z0-9+/=]+$/.test(data.jpeg))setImage(data.jpeg);else setFailed(true);}
+  }catch(e){
+   if(!c.signal.aborted){if((e as {status?:number}).status===401)onExpired(e);else setFailed(true);}
+  }
+ }
+ return <li style={{display:'block'}}>
+  <div style={{display:'flex',alignItems:'center',gap:8,minHeight:44}}>
+   <span style={{flex:'1 1 auto',minWidth:0,overflowWrap:'anywhere',...(student.unanimous?{color:'#991b1b',fontWeight:800}:{})}}>{student.name}{student.unanimous&&<small style={{display:'block'}}>Unanimidade</small>}</span>
+   {student.has_photo&&student.student_id&&<button type="button" className="cc-btn" aria-expanded={expanded} aria-label={expanded?'Ocultar foto de '+student.name:'Ver foto de '+student.name} style={{flex:'0 0 44px',minHeight:44,padding:0,display:'inline-grid',placeItems:'center'}} onClick={()=>void toggle()}><Camera size={18} aria-hidden="true"/></button>}
+   <strong>{student.count}</strong>
+  </div>
+  {expanded&&<div style={{padding:'4px 0 8px'}}>{image&&!failed?<img alt={'Foto de identificação de '+student.name} src={'data:image/jpeg;base64,'+image} onError={()=>setFailed(true)} draggable={false} style={{width:120,maxWidth:'100%',height:'auto',maxHeight:150,objectFit:'contain',borderRadius:10,display:'block'}}/>:<small role="status">{failed?'Não foi possível abrir a foto.':'Carregando foto…'}</small>}</div>}
+ </li>;
+}
 export default function CouncilLive({onBack}:{onBack:()=>void}){
  const [invite,setInvite]=useState(readInvite),[stage,setStage]=useState<Stage>('check'),[role,setRole]=useState<Role>('teacher'),[groups,setGroups]=useState<Group[]>([]);
  const [group,setGroup]=useState<Group|null>(null),[students,setStudents]=useState<Roster[]>([]),[idx,setIdx]=useState(0);
  const [votes,setVotes]=useState<Record<string,Choice>>({}),[photo,setPhoto]=useState<{id:string;data:string}|null>(null);
  const [failedPhoto,setFailedPhoto]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const [report,setReport]=useState<{submitted:number;students:{name:string;count:number}[]}>();
+ const [report,setReport]=useState<CouncilReport>();
  const pointer=useRef<{id:number;x:number;y:number}|null>(null);
  const who=students[idx];
  const pending=students.filter(s=>!votes[s.student_id]).length,marked=students.filter(s=>votes[s.student_id]==='yes');
@@ -61,7 +87,7 @@ export default function CouncilLive({onBack}:{onBack:()=>void}){
  {stage==='student'&&!who&&<section className="cc-panel"><p>Nenhum estudante está disponível nesta turma.</p><button className="cc-btn" onClick={()=>setStage('classes')}>Minhas turmas</button></section>}
  {stage==='review'&&<section className="cc-panel"><p className="cc-kicker">CONSELHO DE CLASSE · ETAPA FINAL</p><h1>Revisar indicações</h1><p>{group?.title} · {students.length-pending}/{students.length} revisados</p>{marked.length===0&&<p>Nenhum estudante indicado.</p>}<ul>{marked.map(r=><li key={r.student_id}><span>{r.display_name}</span><button className="cc-btn" onClick={()=>{setIdx(students.indexOf(r));setStage('student');}}>Editar</button></li>)}</ul>{pending>0&&<p>Volte e reveja os {pending} casos que ficaram sem resposta.</p>}<div className="cc-nav"><button className="cc-btn" onClick={()=>setStage('student')}>Voltar e ajustar</button><button disabled={pending>0||busy} className="cc-btn cc-primary" onClick={()=>void submit()}>Enviar indicações</button></div></section>}
  {stage==='done'&&<section className="cc-panel"><h1>Indicações enviadas</h1><p>A coordenação já pode consultar o consolidado dessa turma.</p><button className="cc-btn cc-primary" onClick={()=>setStage('classes')}>Minhas turmas</button></section>}
- {stage==='report'&&report&&<section className="cc-panel"><button className="cc-btn" onClick={()=>setStage('classes')}>‹ Turmas</button><h1>Consolidado do Conselho</h1><p>{group?.title} · {report.submitted} envio(s)</p><ul>{report.students.map(x=><li key={x.name}><span>{x.name}</span><strong>{x.count}</strong></li>)}</ul>{!report.students.length&&<p>Nenhuma indicação nesta turma.</p>}</section>}
+ {stage==='report'&&report&&<section className="cc-panel"><button className="cc-btn" onClick={()=>setStage('classes')}>‹ Turmas</button><h1>Consolidado do Conselho</h1><p>{group?.title} · {report.submitted} envio(s)</p><ul>{report.students.map(x=><ReportRow key={x.student_id??x.name} student={x} classId={group?.id??''} onExpired={onError}/>)}</ul>{!report.students.length&&<p>Nenhuma indicação nesta turma.</p>}</section>}
  {error&&<p role="alert" className="cc-panel">{error}</p>}
  </main>;
 }
