@@ -1,13 +1,13 @@
 import type { Student } from './supabase';
 
-const namesByClass: Record<string, (string | null)[]> = {
+const namesByClass: Record<string, string[]> = {
     'EMEJAALTE – Módulo II – N-A': [
         'ANA CLESSIA SALVINO ALVES', 'BRUNA OLIVEIRA DE CARVALHO', 'CARLA VIVIANE RODRIGUES DA SILVA',
         'DJORKAEFF MOURA SILVA', 'FRANK MARQUES MORAIS', 'GEOVANE MENDES DA SILVA',
         'HELOYSA DE AZEVEDO SOARES', 'HÍTALO IVANILDO SANTOS VIEIRA',
         'ÍRIS BEATRIZ FERREIRA DA SILVA', 'ISMAYK BRUNO DA SILVA CAMPOS',
         'IVO ALEXANDRE LEAL LIMA', 'JANAINA SOUSA DA SILVA',
-        'LAURICE CAMILA DOS SANTOS SILVA', null, 'PAMELLA COSTA SILVA',
+        'LAURICE CAMILA DOS SANTOS SILVA', 'LUIS FABIANO', 'PAMELLA COSTA SILVA',
         'VINICIUS VIEIRA DE AGUIAR', 'WERIC GABRIEL SILVA SANTOS', 'WORBERT BANDEIRA DO NASCIMENTO'
     ],
     'EMTEJAINFO – Módulo II – N-A': [
@@ -42,7 +42,7 @@ const namesByClass: Record<string, (string | null)[]> = {
         'VANESSA ADRIELE SOARES DA SILVA'
     ],
     'EMTEJAMARK-DIG – Módulo II – N-A': [
-        null, 'ANGELINA FERREIRA DO NASCIMENTO', 'DANIEL DE ALMEIDA NERES',
+        'ANA CAROLINY DOS SANTOS GOMES', 'ANGELINA FERREIRA DO NASCIMENTO', 'DANIEL DE ALMEIDA NERES',
         'DRIELI DA CONCEIÇÃO DE MORAIS', 'ELIANE PEREIRA LACERDA', 'FRANCIANE DA SILVA ALMEIDA',
         'FRANCIELLY YASMIM FERREIRA DE ANDRADE', 'FRANCISCO DAS CHAGAS ALMEIDA ALENCAR',
         'GLEYCIANE DA SILVA LOPES', 'GRAZIELLE DA LUZ VIEIRA', 'MARIA MILENA VIANA DA ROCHA',
@@ -52,20 +52,24 @@ const namesByClass: Record<string, (string | null)[]> = {
     ]
 };
 
-// Null slots preserve the historical student IDs of everyone who remains enrolled.
 export const getOfficialStudents = (className: string): Student[] =>
-    (namesByClass[className] || []).flatMap((name, index) => name === null ? [] : [{
+    (namesByClass[className] || []).map((name, index) => ({
         id: `official-${className}-${index + 1}`,
         name,
         class_id: className,
         active: true
-    }]);
+    }));
 
 export const getAllOfficialStudents = (): Student[] =>
-    Object.keys(namesByClass)
-        .flatMap(getOfficialStudents)
+    Object.entries(namesByClass)
+        .flatMap(([className, names]) => names.map((name, index) => ({
+            id: `official-${className}-${index + 1}`,
+            name,
+            class_id: className,
+            active: true
+        })))
         .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
 
 export const OFFICIAL_STUDENT_COUNTS = Object.fromEntries(
-    Object.keys(namesByClass).map(className => [className, getOfficialStudents(className).length])
+    Object.entries(namesByClass).map(([className, names]) => [className, names.length])
 );
